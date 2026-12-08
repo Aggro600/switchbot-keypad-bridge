@@ -97,6 +97,12 @@ class SwitchbotKeypadBridge : public Component {
   // credential index – a late answer can never apply to a different unlock.
   void approve(const std::string &method, int index);
   void deny(const std::string &method, int index);
+  // Release the keypad for a while so Home Assistant can talk to it directly
+  // (read settings, enroll, delete): drop its connection and stop advertising,
+  // so it does not reconnect. Advertising resumes by itself after `seconds`
+  // (capped at 600); 0 resumes right away.
+  void pause_keypad(uint32_t seconds);
+  bool keypad_paused() const { return this->keypad_paused_; }
   // Fallback policy used while Home Assistant cannot answer (not connected, or
   // no answer within the approval timeout). Persisted in NVS so it also holds
   // after a reboot without Home Assistant.
@@ -314,6 +320,9 @@ class SwitchbotKeypadBridge : public Component {
   // True while the relay task owns physical_lock_client_ and the central
   // role; battery scans defer to it.
   std::atomic<bool> lock_relay_busy_{false};
+  bool keypad_paused_{false};
+  uint32_t keypad_pause_until_{0};
+  void drop_keypad_connections_();
 
   // Home Assistant approval gate (off unless `approval:` is configured).
   struct PendingApproval {
