@@ -347,8 +347,10 @@ async def to_code(config):
     # NimBLE C++ wrapper, pulled as ESP-IDF managed component (no Python deps).
     add_idf_component(
         name="esp-nimble-cpp",
-        repo="https://github.com/h2zero/esp-nimble-cpp.git",
-        ref="2.5.0",
+        # 2.5.0 + <cstdint> includes (h2zero/esp-nimble-cpp#463): ESP-IDF 6 (ESPHome 2026.12+) no longer pulls
+        # <cstdint> in through <string> -> "'uint8_t' does not name a type". Back to upstream once released there.
+        repo="https://github.com/Aggro600/esp-nimble-cpp.git",
+        ref="2.5.0-cstdint",
     )
 
     # Switch the BT stack from Bluedroid to NimBLE.
@@ -379,6 +381,16 @@ async def to_code(config):
     add_idf_sdkconfig_option("CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL", True)
     include_builtin_idf_component("esp_http_client")
     include_builtin_idf_component("esp-tls")
-    include_builtin_idf_component("json")
+    # ESP-IDF 6 (ESPHome 2026.12+) no longer ships cJSON; it comes from the component registry there.
+    try:
+        from esphome.components.esp32 import idf_version
+
+        idf6 = idf_version() >= cv.Version(6, 0, 0)
+    except (ImportError, KeyError):
+        idf6 = False
+    if idf6:
+        add_idf_component(name="espressif/cjson", ref="^1.7.19")
+    else:
+        include_builtin_idf_component("json")
     include_builtin_idf_component("esp_http_server")
     include_builtin_idf_component("bt")
