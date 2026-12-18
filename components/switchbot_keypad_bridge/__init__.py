@@ -6,9 +6,10 @@ decrypts the frames in-place using mbed-TLS / PSA Crypto and exposes the
 decoded commands through two surfaces:
 
 - A standard ESPHome ``event`` entity (``Lock``/``Unlock``/``Doorbell`` types).
-- ESPHome automation triggers (``on_lock`` / ``on_unlock`` / ``on_doorbell``).
-  ``on_unlock`` receives the unlock ``method`` and credential ``index`` as
-  arguments; the others take none.
+- ESPHome automation triggers (``on_lock`` / ``on_unlock`` / ``on_doorbell`` /
+  ``on_keypad_connection``). ``on_unlock`` receives the unlock ``method`` and
+  credential ``index`` as arguments, ``on_keypad_connection`` a ``connected``
+  bool; the others take none.
 
 The AES session key is generated on the device on first boot and kept in
 NVS — it is never part of the YAML configuration.
@@ -62,6 +63,7 @@ CONF_RESET_BUTTON = "reset_button"
 CONF_ON_LOCK = "on_lock"
 CONF_ON_UNLOCK = "on_unlock"
 CONF_ON_DOORBELL = "on_doorbell"
+CONF_ON_KEYPAD_CONNECTION = "on_keypad_connection"
 CONF_PAIRING_UI = "pairing_ui"
 
 # Auto-generated id for the progmem array that carries the embedded UI.
@@ -88,6 +90,9 @@ UnlockTrigger = switchbot_keypad_bridge_ns.class_(
 )
 DoorbellTrigger = switchbot_keypad_bridge_ns.class_(
     "DoorbellTrigger", automation.Trigger.template()
+)
+KeypadConnectionTrigger = switchbot_keypad_bridge_ns.class_(
+    "KeypadConnectionTrigger", automation.Trigger.template(cg.bool_)
 )
 
 
@@ -167,6 +172,9 @@ CONFIG_SCHEMA = cv.Schema(
         ),
         cv.Optional(CONF_ON_UNLOCK): automation.validate_automation(
             {cv.GenerateID(CONF_TRIGGER_ID): cv.declare_id(UnlockTrigger)}
+        ),
+        cv.Optional(CONF_ON_KEYPAD_CONNECTION): automation.validate_automation(
+            {cv.GenerateID(CONF_TRIGGER_ID): cv.declare_id(KeypadConnectionTrigger)}
         ),
         cv.Optional(CONF_ON_DOORBELL): automation.validate_automation(
             {cv.GenerateID(CONF_TRIGGER_ID): cv.declare_id(DoorbellTrigger)}
@@ -331,6 +339,10 @@ async def to_code(config):
     for trig_conf in config.get(CONF_ON_DOORBELL, []):
         trig = cg.new_Pvariable(trig_conf[CONF_TRIGGER_ID], var)
         await automation.build_automation(trig, [], trig_conf)
+
+    for trig_conf in config.get(CONF_ON_KEYPAD_CONNECTION, []):
+        trig = cg.new_Pvariable(trig_conf[CONF_TRIGGER_ID], var)
+        await automation.build_automation(trig, [(cg.bool_, "connected")], trig_conf)
 
     # NimBLE C++ wrapper, pulled as ESP-IDF managed component (no Python deps).
     add_idf_component(

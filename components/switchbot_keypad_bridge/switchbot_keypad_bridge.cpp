@@ -290,6 +290,7 @@ void SwitchbotKeypadBridge::loop() {
         this->awaiting_keypad_since_ = 0;
         this->advertising_retries_ = 0;
         this->advertising_refreshes_ = 0;
+        this->on_keypad_connection_callbacks_.call(true);
       }
     } else if (ev.type == QueuedEvent::DISCONNECT) {
       this->session_.reset_transport();
@@ -298,6 +299,7 @@ void SwitchbotKeypadBridge::loop() {
       } else {
         ESP_LOGI(TAG, "Keypad disconnected, restarting advertising");
         this->start_advertising_("after disconnect");
+        this->on_keypad_connection_callbacks_.call(false);
       }
     } else if (ev.type == QueuedEvent::RX) {
       this->on_rx_frame_(ev.frame);

@@ -127,6 +127,11 @@ class SwitchbotKeypadBridge : public Component {
   void add_on_doorbell_callback(std::function<void()> &&callback) {
     this->on_doorbell_callbacks_.add(std::move(callback));
   }
+  // Keypad BLE link came up (true) or went down (false); not fired for the
+  // connection a pause drops right away (issue #11).
+  void add_on_keypad_connection_callback(std::function<void(bool)> &&callback) {
+    this->on_keypad_connection_callbacks_.add(std::move(callback));
+  }
 
  protected:
   class ServerCallbacks;
@@ -281,6 +286,7 @@ class SwitchbotKeypadBridge : public Component {
   CallbackManager<void()> on_lock_callbacks_{};
   CallbackManager<void(std::string, int)> on_unlock_callbacks_{};
   CallbackManager<void()> on_doorbell_callbacks_{};
+  CallbackManager<void(bool)> on_keypad_connection_callbacks_{};
 
   // ----- User configuration --------------------------------------------------
 

@@ -55,5 +55,12 @@ class DoorbellTrigger : public Trigger<> {
   }
 };
 
+class KeypadConnectionTrigger : public Trigger<bool> {
+ public:
+  explicit KeypadConnectionTrigger(SwitchbotKeypadBridge *parent) {
+    parent->add_on_keypad_connection_callback([this](bool connected) { this->trigger(connected); });
+  }
+};
+
 }  // namespace switchbot_keypad_bridge
 }  // namespace esphome

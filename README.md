@@ -449,6 +449,7 @@ switchbot_keypad_bridge:
 | `on_lock` | automation | no | Triggered on every `lock` command. |
 | `on_unlock` | automation | no | Triggered on every `unlock` command — parameters `(std::string method, int index)`. |
 | `on_doorbell` | automation | no | Triggered on every doorbell press (Keypad Vision). No parameters. |
+| `on_keypad_connection` | automation | no | Triggered when the keypad's BLE link to the bridge comes up or goes down. Parameter `connected` (bool). Not fired for the connection dropped by a keypad pause. |
 | `approval` | object | no | Hold keypad Unlocks for Home Assistant approval while it is connected: `timeout` (default `2s`) and `on_timeout` (`relay` default, or `drop`). Without a Home Assistant connection unlocks are relayed immediately. |
 
 Automation actions `switchbot_keypad_bridge.approve: <bridge_id>` and
