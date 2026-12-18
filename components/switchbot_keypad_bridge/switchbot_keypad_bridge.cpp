@@ -609,8 +609,7 @@ bool SwitchbotKeypadBridge::start_advertising_(const char *why) {
 // be running, otherwise the keypad can never connect again (issue #7: after a
 // short pause the restart failed once and the bridge stayed silent until a
 // reboot). After a pause, also restart advertising while the keypad has not
-// come back: every KEYPAD_RECONNECT_REFRESH_MS at first, then every
-// KEYPAD_RECONNECT_SLOW_REFRESH_MS until it connects (issue #11).
+// come back: every KEYPAD_RECONNECT_REFRESH_MS until it connects (issue #11).
 void SwitchbotKeypadBridge::advertising_watchdog_() {
   const uint32_t now = millis();
   if (now - this->advertising_check_at_ < 2000) return;
@@ -623,10 +622,7 @@ void SwitchbotKeypadBridge::advertising_watchdog_() {
     return;
   }
   if (this->awaiting_keypad_since_ == 0) return;
-  const uint32_t wait = this->advertising_refreshes_ < KEYPAD_RECONNECT_FAST_REFRESHES
-                            ? KEYPAD_RECONNECT_REFRESH_MS
-                            : KEYPAD_RECONNECT_SLOW_REFRESH_MS;
-  if (now - this->awaiting_keypad_since_ < wait) return;
+  if (now - this->awaiting_keypad_since_ < KEYPAD_RECONNECT_REFRESH_MS) return;
   if (this->advertising_refreshes_ < 255) this->advertising_refreshes_++;
   this->awaiting_keypad_since_ = now;
   // Keep refreshing until the keypad connects; the state helps to tell a
@@ -634,9 +630,7 @@ void SwitchbotKeypadBridge::advertising_watchdog_() {
   ESP_LOGI(TAG, "Keypad has not reconnected since the pause - restarting advertising (%u, next in %us; "
            "scan %s, lock relay %s)",
            (unsigned) this->advertising_refreshes_,
-           (unsigned) ((this->advertising_refreshes_ < KEYPAD_RECONNECT_FAST_REFRESHES
-                            ? KEYPAD_RECONNECT_REFRESH_MS
-                            : KEYPAD_RECONNECT_SLOW_REFRESH_MS) / 1000),
+           (unsigned) (KEYPAD_RECONNECT_REFRESH_MS / 1000),
            NimBLEDevice::getScan()->isScanning() ? "running" : "idle",
            this->lock_relay_busy_.load(std::memory_order_relaxed) ? "busy" : "idle");
   NimBLEDevice::stopAdvertising();

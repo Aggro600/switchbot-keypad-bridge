@@ -333,11 +333,10 @@ class SwitchbotKeypadBridge : public Component {
   // Advertising watchdog (issue #7): keep advertising while no keypad is
   // connected, and leave the keypad a few seconds to settle after a pause drop.
   static constexpr uint32_t KEYPAD_PAUSE_MIN_QUIET_MS = 5000;
+  // After a pause, restart advertising at this pace until the keypad is back
+  // (issue #11: waking the keypad does not make it reconnect, only a fresh
+  // advertising start does - so keep the window at the door under a minute).
   static constexpr uint32_t KEYPAD_RECONNECT_REFRESH_MS = 45000;
-  static constexpr uint8_t KEYPAD_RECONNECT_FAST_REFRESHES = 3;
-  // After the fast refreshes keep going at a slower pace until the keypad is
-  // back (issue #11: giving up after 3 left the keypad unrelayed for hours).
-  static constexpr uint32_t KEYPAD_RECONNECT_SLOW_REFRESH_MS = 300000;
   uint32_t keypad_dropped_at_{0};
   uint32_t awaiting_keypad_since_{0};  // set when a pause ends, cleared on connect
   uint32_t advertising_check_at_{0};
