@@ -12,6 +12,7 @@
 
 #if __has_include("esphome/core/alloc_helpers.h") // Check if alloc_helpers.h is available
 #include "esphome/core/alloc_helpers.h"
+#include "esphome/core/application.h"
 #endif
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
@@ -288,6 +289,7 @@ void SwitchbotKeypadBridge::loop() {
         this->drop_keypad_connections_();
       } else {
         this->awaiting_keypad_since_ = 0;
+        this->keypad_lost_since_ = 0;
         this->advertising_retries_ = 0;
         this->advertising_refreshes_ = 0;
         this->on_keypad_connection_callbacks_.call(true);
@@ -298,6 +300,7 @@ void SwitchbotKeypadBridge::loop() {
         ESP_LOGI(TAG, "Keypad disconnected (paused, not advertising)");
       } else {
         ESP_LOGI(TAG, "Keypad disconnected, restarting advertising");
+        this->keypad_lost_since_ = millis() | 1;
         this->start_advertising_("after disconnect");
         this->on_keypad_connection_callbacks_.call(false);
       }
@@ -617,13 +620,25 @@ void SwitchbotKeypadBridge::advertising_watchdog_() {
   if (this->server_ == nullptr || this->keypad_paused_ || this->pairing_ui_.is_running() ||
       this->server_->getConnectedCount() > 0)
     return;
+  // Restarting advertising does not always bring the keypad back - only a
+  // reboot did (issue #11). Reboot once per lost connection, never at boot
+  // (a keypad that is gone for good does not cause a reboot loop).
+  if (this->reboot_if_keypad_lost_ms_ > 0 && this->keypad_lost_since_ != 0 &&
+      now - this->keypad_lost_since_ >= this->reboot_if_keypad_lost_ms_ &&
+      !this->lock_relay_busy_.load(std::memory_order_relaxed)) {
+    ESP_LOGW(TAG, "Keypad has not reconnected for %us - rebooting the bridge",
+             (unsigned) (this->reboot_if_keypad_lost_ms_ / 1000));
+    this->keypad_lost_since_ = 0;
+    App.safe_reboot();
+    return;
+  }
   if (!NimBLEDevice::getAdvertising()->isAdvertising()) {
     this->start_advertising_("watchdog");
     return;
   }
   if (this->awaiting_keypad_since_ == 0) return;
   if (now - this->awaiting_keypad_since_ < KEYPAD_RECONNECT_REFRESH_MS) return;
-  if (this->advertising_refreshes_ < 255) this->advertising_refreshes_++;
+  if (this->advertising_refreshes_ < 65535) this->advertising_refreshes_++;
   this->awaiting_keypad_since_ = now;
   // Keep refreshing until the keypad connects; the state helps to tell a
   // silent radio from a keypad that is held elsewhere (issue #11).
@@ -655,6 +670,7 @@ void SwitchbotKeypadBridge::pause_keypad(uint32_t seconds) {
     }
     this->keypad_paused_ = false;
     this->awaiting_keypad_since_ = millis() | 1;
+    this->keypad_lost_since_ = this->awaiting_keypad_since_;
     this->advertising_refreshes_ = 0;
     if (this->start_advertising_("pause ended"))
       ESP_LOGI(TAG, "Keypad pause ended - advertising again");

@@ -77,6 +77,7 @@ class SwitchbotKeypadBridge : public Component {
   }
   void set_battery_scan_interval(uint32_t ms) { this->battery_scan_interval_ms_ = ms; }
   void set_rearm_after(uint32_t ms) { this->keypad_state_.set_rearm_after(ms); }
+  void set_reboot_if_keypad_lost(uint32_t ms) { this->reboot_if_keypad_lost_ms_ = ms; }
   // Optional Home Assistant approval gate for the physical lock relay.
   // While Home Assistant is connected, a keypad Unlock is held until approve(),
   // deny() or the timeout. Without a Home Assistant connection the relay runs
@@ -339,9 +340,11 @@ class SwitchbotKeypadBridge : public Component {
   static constexpr uint32_t KEYPAD_RECONNECT_REFRESH_MS = 45000;
   uint32_t keypad_dropped_at_{0};
   uint32_t awaiting_keypad_since_{0};  // set when a pause ends, cleared on connect
+  uint32_t keypad_lost_since_{0};      // set on disconnect / pause end, cleared on connect (issue #11)
+  uint32_t reboot_if_keypad_lost_ms_{600000};
   uint32_t advertising_check_at_{0};
   uint32_t advertising_retries_{0};
-  uint8_t advertising_refreshes_{0};
+  uint16_t advertising_refreshes_{0};
   bool start_advertising_(const char *why);
   void advertising_watchdog_();
 

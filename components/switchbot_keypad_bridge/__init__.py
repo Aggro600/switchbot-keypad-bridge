@@ -56,6 +56,7 @@ CONF_KEYPAD_BATTERY_LEVEL = "keypad_battery_level"
 CONF_LOCK_BATTERY_LEVEL = "lock_battery_level"
 CONF_BATTERY_SCAN_INTERVAL = "battery_scan_interval"
 CONF_REARM_AFTER = "rearm_after"
+CONF_REBOOT_IF_KEYPAD_LOST = "reboot_if_keypad_lost"
 CONF_APPROVAL = "approval"
 CONF_TIMEOUT = "timeout"
 CONF_ON_TIMEOUT = "on_timeout"
@@ -144,6 +145,12 @@ CONFIG_SCHEMA = cv.Schema(
         cv.Optional(
             CONF_BATTERY_SCAN_INTERVAL, default="15min"
         ): cv.positive_time_period_milliseconds,
+        cv.Optional(
+            CONF_REBOOT_IF_KEYPAD_LOST, default="10min"
+        ): cv.All(
+            cv.positive_time_period_milliseconds,
+            cv.Range(max=TimePeriod(milliseconds=0x7FFFFFFF)),
+        ),
         cv.Optional(
             CONF_REARM_AFTER, default="20s"
         ): cv.All(
@@ -266,6 +273,7 @@ async def to_code(config):
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
     cg.add(var.set_rearm_after(config[CONF_REARM_AFTER].total_milliseconds))
+    cg.add(var.set_reboot_if_keypad_lost(config[CONF_REBOOT_IF_KEYPAD_LOST].total_milliseconds))
     if approval := config.get(CONF_APPROVAL):
         cg.add(
             var.set_approval(
