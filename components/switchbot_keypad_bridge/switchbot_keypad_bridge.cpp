@@ -12,8 +12,8 @@
 
 #if __has_include("esphome/core/alloc_helpers.h") // Check if alloc_helpers.h is available
 #include "esphome/core/alloc_helpers.h"
-#include "esphome/core/application.h"
 #endif
+#include "esphome/core/application.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 #ifdef USE_API
