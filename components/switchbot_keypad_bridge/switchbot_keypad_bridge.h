@@ -288,6 +288,7 @@ class SwitchbotKeypadBridge : public Component {
   CallbackManager<void(std::string, int)> on_unlock_callbacks_{};
   CallbackManager<void()> on_doorbell_callbacks_{};
   CallbackManager<void(bool)> on_keypad_connection_callbacks_{};
+  bool keypad_reported_connected_{false};
 
   // ----- User configuration --------------------------------------------------
 
@@ -331,6 +332,7 @@ class SwitchbotKeypadBridge : public Component {
   bool keypad_paused_{false};
   uint32_t keypad_pause_until_{0};
   void drop_keypad_connections_();
+  void report_keypad_connection_(bool connected);
   // Advertising watchdog (issue #7): keep advertising while no keypad is
   // connected, and leave the keypad a few seconds to settle after a pause drop.
   static constexpr uint32_t KEYPAD_PAUSE_MIN_QUIET_MS = 5000;

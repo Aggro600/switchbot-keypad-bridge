@@ -292,17 +292,18 @@ void SwitchbotKeypadBridge::loop() {
         this->keypad_lost_since_ = 0;
         this->advertising_retries_ = 0;
         this->advertising_refreshes_ = 0;
-        this->on_keypad_connection_callbacks_.call(true);
+        this->report_keypad_connection_(true);
       }
     } else if (ev.type == QueuedEvent::DISCONNECT) {
       this->session_.reset_transport();
       if (this->keypad_paused_) {
         ESP_LOGI(TAG, "Keypad disconnected (paused, not advertising)");
+        this->report_keypad_connection_(false);
       } else {
         ESP_LOGI(TAG, "Keypad disconnected, restarting advertising");
         this->keypad_lost_since_ = millis() | 1;
         this->start_advertising_("after disconnect");
-        this->on_keypad_connection_callbacks_.call(false);
+        this->report_keypad_connection_(false);
       }
     } else if (ev.type == QueuedEvent::RX) {
       this->on_rx_frame_(ev.frame);
@@ -650,6 +651,15 @@ void SwitchbotKeypadBridge::advertising_watchdog_() {
            this->lock_relay_busy_.load(std::memory_order_relaxed) ? "busy" : "idle");
   NimBLEDevice::stopAdvertising();
   this->start_advertising_("refresh");
+}
+
+// on_keypad_connection fires on changes only, so a pause (keypad dropped while
+// HA talks to it) reports "disconnected" once and a drop during the pause
+// does not repeat it.
+void SwitchbotKeypadBridge::report_keypad_connection_(bool connected) {
+  if (connected == this->keypad_reported_connected_) return;
+  this->keypad_reported_connected_ = connected;
+  this->on_keypad_connection_callbacks_.call(connected);
 }
 
 void SwitchbotKeypadBridge::drop_keypad_connections_() {
